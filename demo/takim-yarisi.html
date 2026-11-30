@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Takım Yarışı — Canlı Yayın Oyunu Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c0a1f; --panel:#15122e; --line:#2a2550; --txt:#f4f1ff; --mut:#9b95c9;
+    --t1:#ff4d6d; --t2:#3ec5ff; --t3:#ffd23f; --t4:#4be37a;
+    --tt:#ff2d55; --yt:#ff3b30; --tw:#a970ff; --kk:#53fc18; --ig:#e1306c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#07060f;color:var(--txt);font-family:Rubik,system-ui,sans-serif;overflow:hidden}
+  #wrap{display:flex;height:100%;gap:16px;padding:16px;align-items:center;justify-content:center}
+  #stageBox{position:relative;height:100%;aspect-ratio:9/16;flex:none}
+  #stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;
+    background:radial-gradient(1200px 800px at 50% -10%,#2b1d6b 0%,transparent 60%),radial-gradient(900px 700px at 50% 110%,#3a0f3f 0%,transparent 60%),var(--bg);
+    border-radius:28px;box-shadow:0 0 0 2px #241f4a,0 30px 80px #000a}
+  body.obs #wrap{padding:0}
+  body.obs #panel{display:none}
+  body.obs #stage{border-radius:0;box-shadow:none}
+
+  /* HEADER */
+  #hdr{position:absolute;left:40px;right:40px;top:44px;height:150px;display:flex;align-items:center;justify-content:space-between}
+  #title{font-weight:900;font-size:78px;letter-spacing:2px;line-height:.9;text-transform:uppercase}
+  #title small{display:block;font-size:26px;letter-spacing:6px;color:var(--mut);font-weight:700;margin-top:10px}
+  #title b{background:linear-gradient(90deg,#ffd23f,#ff4d6d);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #timer{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font-family:"JetBrains Mono";font-size:50px;
+    background:conic-gradient(#ffd23f var(--p,100%),#2a2550 0);position:relative}
+  #timer::before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--bg)}
+  #timer span{position:relative}
+  #round{position:absolute;right:40px;top:200px;font-size:24px;color:var(--mut);letter-spacing:3px;font-weight:700}
+
+  /* TRACK */
+  #track{position:absolute;left:40px;right:40px;top:250px;height:1000px;border-radius:30px;background:#120f29;border:3px solid var(--line);overflow:hidden}
+  #finish{position:absolute;left:0;right:0;top:70px;height:26px;
+    background:repeating-linear-gradient(90deg,#fff 0 26px,#111 26px 52px),#fff;opacity:.9}
+  #finish::after{content:attr(data-l);position:absolute;left:50%;top:-52px;transform:translateX(-50%);font-weight:900;font-size:30px;letter-spacing:8px;color:#fff}
+  .lane{position:absolute;top:0;bottom:0;width:25%;border-right:2px dashed #2a2550}
+  .lane:last-child{border-right:0}
+  .lane .glow{position:absolute;inset:0;opacity:.10}
+  .racer{position:absolute;left:50%;width:170px;height:190px;margin-left:-85px;transition:bottom .35s cubic-bezier(.2,.9,.3,1.2)}
+  .racer svg{width:100%;height:100%;filter:drop-shadow(0 12px 18px #0008)}
+  .racer.boost svg{animation:shake .12s linear infinite}
+  .racer .fx{position:absolute;left:50%;top:180px;transform:translateX(-50%);width:40px;height:0;border-radius:20px;opacity:0;transition:.2s}
+  .racer.boost .fx{height:160px;opacity:.85}
+  @keyframes shake{0%{transform:translate(0,0)}25%{transform:translate(3px,-2px)}50%{transform:translate(-3px,1px)}75%{transform:translate(2px,2px)}}
+  .lanefoot{position:absolute;left:0;right:0;bottom:0;height:120px;background:#0c0a1fdd;border-top:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .lanefoot .num{font-weight:900;font-size:54px;line-height:1}
+  .lanefoot .cnt{font-size:22px;color:var(--mut);font-weight:700;margin-top:4px}
+  .pct{position:absolute;left:0;right:0;text-align:center;font-family:"JetBrains Mono";font-size:26px;transition:bottom .35s}
+
+  /* BOTTOM */
+  #bottom{position:absolute;left:40px;right:40px;top:1275px;height:480px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .box{background:#15122ecc;border:3px solid var(--line);border-radius:28px;padding:22px 26px;overflow:hidden;position:relative}
+  .box h3{font-size:26px;letter-spacing:4px;color:var(--mut);margin-bottom:14px;text-transform:uppercase}
+  #lb .row{display:flex;align-items:center;gap:14px;height:66px;font-size:30px;font-weight:700}
+  #lb .rk{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:24px;background:#2a2550}
+  #lb .row:nth-child(2) .rk{background:#ffd23f;color:#111}
+  #lb .row:nth-child(3) .rk{background:#d9d9e8;color:#111}
+  #lb .row:nth-child(4) .rk{background:#d08a4c;color:#111}
+  #lb .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #lb .pt{font-family:"JetBrains Mono";font-size:26px;color:#ffd23f}
+  .dot{width:16px;height:16px;border-radius:50%;flex:none}
+  #feed{display:flex;flex-direction:column;gap:10px}
+  .ev{display:flex;align-items:center;gap:10px;font-size:25px;line-height:1.15;animation:in .3s ease-out}
+  .ev .who{font-weight:700;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+  .ev .msg{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ev.gift .msg{color:#ffd23f;font-weight:700}
+  .pf{font-family:"JetBrains Mono";font-size:16px;padding:4px 7px;border-radius:8px;color:#fff;flex:none}
+  .pf.tt{background:var(--tt)}.pf.yt{background:var(--yt)}.pf.tw{background:var(--tw)}.pf.kk{background:var(--kk);color:#111}.pf.ig{background:var(--ig)}
+  @keyframes in{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+
+  #help{position:absolute;left:40px;right:40px;bottom:40px;height:120px;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:16px;padding:0 20px;
+    background:linear-gradient(90deg,#ff4d6d,#a970ff);font-weight:900;font-size:27px;text-align:center;white-space:nowrap}
+  #help .k{background:#0006;border-radius:14px;padding:6px 16px;font-family:"JetBrains Mono"}
+
+  /* BANNERS */
+  #banner{position:absolute;left:0;right:0;top:640px;text-align:center;pointer-events:none;opacity:0;transform:scale(.6);transition:.25s}
+  #banner.on{opacity:1;transform:scale(1)}
+  #banner .b1{display:inline-block;font-weight:900;font-size:84px;padding:18px 44px;border-radius:30px;background:#0c0a1fee;border:5px solid #ffd23f;color:#ffd23f;text-shadow:0 0 30px #ffd23f88}
+  #banner .b2{font-size:38px;font-weight:700;margin-top:16px;text-shadow:0 4px 12px #000}
+  #win{position:absolute;inset:0;background:#07060fe6;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  #win.on{display:flex}
+  #win .w1{font-size:44px;letter-spacing:10px;color:var(--mut);font-weight:700}
+  #win .w2{font-size:150px;font-weight:900;line-height:1;margin:24px 0}
+  #win .w3{font-size:40px;font-weight:700}
+  #win .w4{font-size:30px;color:var(--mut);margin-top:40px}
+  #win svg{width:300px;height:330px;margin-bottom:20px}
+  .conf{position:absolute;width:18px;height:28px;top:-40px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(2050px) rotate(720deg)}}
+  #waiting{position:absolute;left:0;right:0;top:470px;text-align:center;font-size:56px;font-weight:900;pointer-events:none}
+  #waiting small{display:block;font-size:30px;color:var(--mut);margin-top:10px;font-weight:700}
+
+  /* CONTROL PANEL */
+  #panel{width:380px;flex:none;height:100%;overflow:auto;background:#110f24;border:1px solid #2a2550;border-radius:18px;padding:18px;font-size:14px}
+  #panel h2{font-size:18px;margin-bottom:4px}
+  #panel p.s{color:var(--mut);font-size:13px;margin-bottom:14px;line-height:1.4}
+  #panel fieldset{border:1px solid #2a2550;border-radius:12px;padding:12px;margin-bottom:12px}
+  #panel legend{padding:0 6px;color:var(--mut);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+  #panel label{display:block;margin:6px 0 4px;color:var(--mut);font-size:12px}
+  #panel input,#panel select{width:100%;background:#0c0a1f;border:1px solid #2a2550;color:#fff;border-radius:8px;padding:8px;font:inherit}
+  #panel button{background:#2a2550;color:#fff;border:0;border-radius:9px;padding:9px 12px;font:inherit;font-weight:700;cursor:pointer;margin:4px 4px 0 0}
+  #panel button:hover{background:#3a3470}
+  #panel button.pri{background:linear-gradient(90deg,#ff4d6d,#a970ff)}
+  #panel .row2{display:flex;gap:6px}
+  #panel .row2>*{flex:1}
+  #panel .tog{display:flex;align-items:center;gap:8px;margin:6px 0;color:#fff}
+  #panel .tog input{width:auto}
+  #panel code{background:#0c0a1f;padding:2px 5px;border-radius:5px;font-size:12px}
+  @media (max-width:820px){
+    #wrap{flex-direction:column;overflow:auto;height:auto;min-height:100%}
+    html,body{overflow:auto}
+    #stageBox{height:auto;width:min(100%,480px)}
+    #panel{width:100%;max-width:480px;height:auto}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stageBox"><div id="stage">
+    <div id="hdr">
+      <div id="title"><b data-i="title">TAKIM YARIŞI</b><small data-i="sub">CANLI • İZLEYİCİLER OYNUYOR</small></div>
+      <div id="timer"><span id="tval">60</span></div>
+    </div>
+    <div id="round"></div>
+    <div id="track"><div id="finish"></div></div>
+    <div id="waiting"></div>
+    <div id="bottom">
+      <div class="box" id="lbBox"><h3 data-i="top">En çok katkı</h3><div id="lb"></div></div>
+      <div class="box"><h3 data-i="live">Canlı akış</h3><div id="feed"></div></div>
+    </div>
+    <div id="help"></div>
+    <div id="banner"><div class="b1" id="bn1"></div><div class="b2" id="bn2"></div></div>
+    <div id="win"></div>
+  </div></div>
+
+  <aside id="panel">
+    <h2>Yönetim paneli (demo)</h2>
+    <p class="s">Bu panel yayında görünmez. Gerçek sürümde yorumlar ve hediyeler TikTok, YouTube, Twitch, Kick ve Instagram'dan otomatik gelir; burada sahte izleyicilerle deniyoruz.</p>
+
+    <fieldset><legend>Simülasyon</legend>
+      <div class="tog"><input type="checkbox" id="sim" checked><span>Sahte izleyiciler oynasın</span></div>
+      <label>Kalabalık</label>
+      <select id="crowd"><option value="0.5">Az (20 kişi)</option><option value="1" selected>Orta (80 kişi)</option><option value="2.2">Kalabalık (300 kişi)</option></select>
+      <label>Tur süresi</label>
+      <select id="dur"><option value="45">45 sn</option><option value="60" selected>60 sn</option><option value="90">90 sn</option></select>
+      <div class="row2" style="margin-top:8px"><button class="pri" id="restart">Yeni tur</button><button id="snd">Ses: kapalı</button></div>
+    </fieldset>
+
+    <fieldset><legend>Dil / Language</legend>
+      <div class="row2"><button id="lTR">Türkçe</button><button id="lEN">English</button></div>
+    </fieldset>
+
+    <fieldset><legend>Kendin dene</legend>
+      <label>Kullanıcı adı</label><input id="mu" value="fehmi_live">
+      <label>Platform</label>
+      <select id="mp"><option value="tt">TikTok</option><option value="yt">YouTube</option><option value="tw">Twitch</option><option value="kk">Kick</option><option value="ig">Instagram</option></select>
+      <label>Yorum (1, 2, 3, 4 yaz = takım seç; sonra her yorum ileri)</label>
+      <div class="row2"><input id="mm" value="1"><button id="msend" style="flex:none">Gönder</button></div>
+      <label>Hediye gönder</label>
+      <div><button data-g="1">Gül (+3)</button><button data-g="2">Kahve (+15)</button><button data-g="3">Aslan (+60)</button></div>
+    </fieldset>
+
+    <fieldset><legend>Yayına ekleme</legend>
+      <p class="s" style="margin:0">Gerçek sürümde yayıncıya tek link verilir; TikTok LIVE Studio veya OBS'de “Bağlantı / Tarayıcı kaynağı” olarak 1080×1920 eklenir. Bu sayfanın sonuna <code>#obs</code> eklenince panel gizlenir, sadece oyun ekranı kalır.</p>
+    </fieldset>
+  </aside>
+</div>
+
+<script>
+(()=>{
+const T={
+  tr:{title:"TAKIM YARIŞI",sub:"CANLI • İZLEYİCİLER OYNUYOR",top:"En çok katkı",live:"Canlı akış",finish:"BİTİŞ",
+    help:'Yoruma <span class="k">1</span><span class="k">2</span><span class="k">3</span><span class="k">4</span> yaz → takımını seç · Hediye = TURBO',
+    joined:"→ Takım {t} oldu",gift:"{g} gönderdi! +{p}",turbo:"TURBO!",big:"BÜYÜK HEDİYE!",
+    round:"TUR {n}",win1:"KAZANAN",team:"TAKIM {t}",mvp:"Turun yıldızı: {u}",next:"Yeni tur {s} sn sonra…",
+    wait:"YARIŞ BAŞLIYOR",waits:"Yoruma takım numaranı yaz!",players:"{n} oyuncu",teams:["KIRMIZI","MAVİ","SARI","YEŞİL"],
+    gifts:["Gül","Kahve","Aslan"]},
+  en:{title:"TEAM RACE",sub:"LIVE • VIEWERS ARE PLAYING",top:"Top supporters",live:"Live feed",finish:"FINISH",
+    help:'Type <span class="k">1</span><span class="k">2</span><span class="k">3</span><span class="k">4</span> in chat → pick a team · Gift = TURBO',
+    joined:"→ joined Team {t}",gift:"sent {g}! +{p}",turbo:"TURBO!",big:"BIG GIFT!",
+    round:"ROUND {n}",win1:"WINNER",team:"TEAM {t}",mvp:"Round MVP: {u}",next:"Next round in {s}s…",
+    wait:"RACE STARTING",waits:"Type your team number in chat!",players:"{n} players",teams:["RED","BLUE","YELLOW","GREEN"],
+    gifts:["Rose","Coffee","Lion"]}
+};
+let L='tr';
+const t=(k,o={})=>String(T[L][k]).replace(/\{(\w+)\}/g,(_,x)=>o[x]);
+const COLORS=['#ff4d6d','#3ec5ff','#ffd23f','#4be37a'];
+const GIFT=[null,{p:3},{p:15},{p:60}];
+const GOAL=420;
+const stage=document.getElementById('stage'),box=document.getElementById('stageBox');
+
+/* responsive scale */
+function fit(){if(location.hash==='#obs'){document.body.classList.add('obs');const k=Math.min(innerWidth/1080,innerHeight/1920);box.style.cssText='position:fixed;left:'+((innerWidth-1080*k)/2)+'px;top:'+((innerHeight-1920*k)/2)+'px;width:'+(1080*k)+'px;height:'+(1920*k)+'px;aspect-ratio:auto';stage.style.transform=`scale(${k})`;return;}const w=box.clientWidth;stage.style.transform=`scale(${w/1080})`;box.style.height=(w*16/9)+'px';
+  if(innerWidth>820){box.style.height='';const h=box.clientHeight;stage.style.transform=`scale(${h/1920})`;}}
+addEventListener('resize',fit);
+if(location.hash==='#obs')document.body.classList.add('obs');
+
+/* original mascot: a round "blob runner" with goggles */
+function mascot(c,n){return `<svg viewBox="0 0 170 190"><ellipse cx="85" cy="180" rx="55" ry="9" fill="#0006"/>
+<path d="M30 150 L18 178 M140 150 L152 178" stroke="${c}" stroke-width="12" stroke-linecap="round"/>
+<path d="M85 18 C140 18 158 60 158 100 C158 145 128 168 85 168 C42 168 12 145 12 100 C12 60 30 18 85 18Z" fill="${c}"/>
+<path d="M40 40 C55 28 70 26 85 26" stroke="#fff6" stroke-width="8" fill="none" stroke-linecap="round"/>
+<rect x="30" y="66" width="110" height="42" rx="21" fill="#1b1638"/><circle cx="62" cy="87" r="13" fill="#fff"/><circle cx="108" cy="87" r="13" fill="#fff"/>
+<circle cx="65" cy="84" r="6" fill="#111"/><circle cx="111" cy="84" r="6" fill="#111"/>
+<path d="M66 128 Q85 142 104 128" stroke="#1b1638" stroke-width="7" fill="none" stroke-linecap="round"/>
+</svg>`;}
+
+/* build lanes */
+const track=document.getElementById('track'),lanes=[];
+for(let i=0;i<4;i++){
+  const l=document.createElement('div');l.className='lane';l.style.left=(i*25)+'%';
+  l.innerHTML=`<div class="glow" style="background:linear-gradient(0deg,${COLORS[i]},transparent)"></div>
+  <div class="pct" style="color:${COLORS[i]}">0%</div>
+  <div class="racer"><div class="fx" style="background:linear-gradient(${COLORS[i]},transparent)"></div>${mascot(COLORS[i],i+1)}</div>
+  <div class="lanefoot"><div class="num" style="color:${COLORS[i]}">${i+1}</div><div class="cnt"></div></div>`;
+  track.appendChild(l);
+  lanes.push({el:l,racer:l.querySelector('.racer'),pct:l.querySelector('.pct'),cnt:l.querySelector('.cnt'),pos:0,boostUntil:0});
+}
+const TRACK_BOTTOM=130,TRACK_TOP=1000-110-190;
+
+/* state */
+let players=new Map(),score=new Map(),roundN=0,timeLeft=60,running=false,ended=false,feedQ=[];
+function resetRound(){
+  roundN++;players.clear();score.clear();lanes.forEach(l=>{l.pos=0;});ended=false;running=true;
+  timeLeft=+document.getElementById('dur').value;document.getElementById('win').classList.remove('on');
+  document.getElementById('feed').innerHTML='';render();
+}
+function teamOf(u){return players.get(u);}
+function addScore(u,pl,p){const k=u;const s=score.get(k)||{u,pl,team:players.get(u),p:0};s.p+=p;s.team=players.get(u);score.set(k,s);}
+
+/* sound */
+let ac=null,snd=false;
+function beep(f,d=.08,type='square',v=.05){if(!snd)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d);}catch(e){}}
+
+/* events */
+function feed(pl,u,msg,gift){
+  const f=document.getElementById('feed');const d=document.createElement('div');d.className='ev'+(gift?' gift':'');
+  const team=players.get(u);
+  d.innerHTML=`<span class="pf ${pl}">${pl.toUpperCase()}</span>${team!=null?`<span class="dot" style="background:${COLORS[team]}"></span>`:''}<span class="who"></span><span class="msg"></span>`;
+  d.querySelector('.who').textContent=u;d.querySelector('.msg').textContent=msg;
+  f.prepend(d);while(f.children.length>9)f.lastChild.remove();
+}
+function comment(pl,u,msg){
+  if(!running||ended)return;
+  const m=String(msg).trim();const n=parseInt(m,10);
+  if(n>=1&&n<=4&&m.length<=2){
+    const was=players.get(u);players.set(u,n-1);
+    if(was!==n-1){feed(pl,u,t('joined',{t:n}));beep(520,.05);lanes[n-1].pos+=2;return;}
+  }
+  const team=players.get(u);
+  if(team==null){feed(pl,u,m);return;}
+  lanes[team].pos+=1;addScore(u,pl,1);feed(pl,u,m);
+}
+function gift(pl,u,g){
+  if(!running||ended)return;
+  if(players.get(u)==null)players.set(u,Math.floor(Math.random()*4));
+  const team=players.get(u),p=GIFT[g].p;
+  lanes[team].pos+=p;lanes[team].boostUntil=performance.now()+(g===3?2200:g===2?1200:600);
+  addScore(u,pl,p*3);
+  feed(pl,u,t('gift',{g:T[L].gifts[g-1],p}),true);
+  if(g>=2){showBanner(g===3?t('big'):t('turbo'),`${u} → ${t('team',{t:T[L].teams[team]})}`);beep(g===3?220:440,.25,'sawtooth',.06);}
+  else beep(880,.06);
+}
+let bnT;function showBanner(a,b){const bn=document.getElementById('banner');document.getElementById('bn1').textContent=a;document.getElementById('bn2').textContent=b;
+  bn.classList.add('on');clearTimeout(bnT);bnT=setTimeout(()=>bn.classList.remove('on'),1400);}
+
+/* render */
+function render(){
+  const tot=[0,0,0,0];players.forEach(v=>tot[v]++);
+  lanes.forEach((l,i)=>{
+    const p=Math.min(1,l.pos/GOAL);const y=TRACK_BOTTOM+p*TRACK_TOP;
+    l.racer.style.bottom=y+'px';l.pct.style.bottom=(y+195)+'px';l.pct.textContent=Math.round(p*100)+'%';
+    l.racer.classList.toggle('boost',performance.now()<l.boostUntil);
+    l.cnt.textContent=t('players',{n:tot[i]});
+  });
+  const lb=[...score.values()].sort((a,b)=>b.p-a.p).slice(0,5);
+  document.getElementById('lb').innerHTML=lb.map((s,i)=>`<div class="row"><span class="rk">${i+1}</span><span class="dot" style="background:${COLORS[s.team]??'#888'}"></span><span class="nm"></span><span class="pf ${s.pl}">${s.pl.toUpperCase()}</span><span class="pt">${s.p}</span></div>`).join('');
+  [...document.querySelectorAll('#lb .nm')].forEach((e,i)=>e.textContent=lb[i].u);
+  const tv=document.getElementById('tval');tv.textContent=Math.max(0,Math.ceil(timeLeft));
+  document.getElementById('timer').style.setProperty('--p',(timeLeft/(+document.getElementById('dur').value)*100)+'%');
+  document.getElementById('round').textContent=t('round',{n:roundN});
+  const w=document.getElementById('waiting');
+  if(players.size<3&&running&&!ended)w.innerHTML=`${t('wait')}<small>${t('waits')}</small>`;else w.innerHTML='';
+}
+function finish(){
+  ended=true;running=false;
+  let best=0;lanes.forEach((l,i)=>{if(l.pos>lanes[best].pos)best=i;});
+  const mvp=[...score.values()].filter(s=>s.team===best).sort((a,b)=>b.p-a.p)[0];
+  const W=document.getElementById('win');
+  W.innerHTML=`${mascot(COLORS[best],best+1)}<div class="w1">${t('win1')}</div><div class="w2" style="color:${COLORS[best]}">${t('team',{t:T[L].teams[best]})}</div><div class="w3" id="wmvp"></div><div class="w4" id="wnext"></div>`;
+  if(mvp)document.getElementById('wmvp').textContent=t('mvp',{u:mvp.u});
+  W.classList.add('on');
+  for(let i=0;i<90;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*1080+'px';c.style.background=COLORS[i%4];
+    c.style.animationDuration=(2+Math.random()*2.5)+'s';c.style.animationDelay=(Math.random()*.8)+'s';W.appendChild(c);}
+  [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,'triangle',.07),i*140));
+  let s=8;const tick=()=>{const n=document.getElementById('wnext');if(!n)return;n.textContent=t('next',{s});if(s--<=0){resetRound();return;}setTimeout(tick,1000);};tick();
+}
+
+/* main loop */
+let last=performance.now();
+function loop(now){
+  const dt=(now-last)/1000;last=now;
+  if(running&&!ended){timeLeft-=dt;if(timeLeft<=0||lanes.some(l=>l.pos>=GOAL)){lanes.forEach(l=>l.pos=Math.min(l.pos,GOAL));render();finish();}}
+  render();requestAnimationFrame(loop);
+}
+
+/* simulated viewers */
+const NAMES=['ayse_23','mert.k','canan_tv','emre84','zeynep.dnz','burak_gs','elif_','hakan61','selin.x','oguz_fb','deniz35','kaan.bjk','ece.ist','tolga07','gizem_k','yagmur','ali_rize','sude_g','berk.tr','irem.06',
+  'jake_88','mia.live','noah_x','lucas.br','sofia_es','ahmed_uk','lena.de','omar.dxb','chloe_fr','ryan.ttv'];
+const MSGS=['hadi!','go go go','kazanıcaz','💪','yetiş!','let\'s go','haha','çok iyi','come on','bastır','👏','ilerle!','nice','sarı kazanır','mavi bitti mi'];
+const PLAT=['tt','tt','tt','tt','yt','yt','kk','kk','tw','ig'];
+const sims=[];
+function ensureSims(){const c=+document.getElementById('crowd').value;const need=Math.round(80*c);
+  while(sims.length<need){const base=NAMES[sims.length%NAMES.length];sims.push({u:sims.length<NAMES.length?base:base+'_'+sims.length,pl:PLAT[Math.floor(Math.random()*PLAT.length)],bias:Math.random()});}
+  sims.length=need;}
+function simTick(){
+  if(document.getElementById('sim').checked&&running&&!ended){
+    ensureSims();const c=+document.getElementById('crowd').value;
+    const k=Math.max(1,Math.round(2*c));
+    for(let i=0;i<k;i++){
+      const s=sims[Math.floor(Math.random()*sims.length)];
+      if(!players.has(s.u)){comment(s.pl,s.u,String(1+Math.floor(s.bias*4)));continue;}
+      const r=Math.random();
+      if(r<.015*c)gift(s.pl,s.u,3);else if(r<.05*c)gift(s.pl,s.u,2);else if(r<.12*c)gift(s.pl,s.u,1);
+      else comment(s.pl,s.u,MSGS[Math.floor(Math.random()*MSGS.length)]);
+    }
+  }
+  setTimeout(simTick,260);
+}
+
+/* language */
+function applyLang(){document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[L][e.dataset.i]);
+  document.getElementById('finish').dataset.l=T[L].finish;document.getElementById('help').innerHTML=T[L].help;document.documentElement.lang=L;}
+document.getElementById('lTR').onclick=()=>{L='tr';applyLang();};
+document.getElementById('lEN').onclick=()=>{L='en';applyLang();};
+
+/* panel */
+document.getElementById('restart').onclick=()=>resetRound();
+document.getElementById('snd').onclick=e=>{snd=!snd;e.target.textContent='Ses: '+(snd?'açık':'kapalı');try{ac=ac||new AudioContext();ac.resume();}catch(_){}};
+const send=()=>{const u=document.getElementById('mu').value.trim()||'izleyici';comment(document.getElementById('mp').value,u,document.getElementById('mm').value);};
+document.getElementById('msend').onclick=send;
+document.getElementById('mm').addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const u=document.getElementById('mu').value.trim()||'izleyici';gift(document.getElementById('mp').value,u,+b.dataset.g);});
+
+applyLang();fit();resetRound();requestAnimationFrame(loop);simTick();
+})();
+</script>
+</body>
+</html>
