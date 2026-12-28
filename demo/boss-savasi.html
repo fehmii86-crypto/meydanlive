@@ -211,7 +211,7 @@ function dmgText(x,y,z,txt,cls){const [px,py]=proj(x,y,z);const d=document.creat
 let shake=0;
 // ============ DURUM ============
 const players=new Map();let phase='play',timeLeft=180,ROUND=180,lastHit='',halfSaid=0,lowSaid=0,endT=0,likeBank=0,stageN=0,lastSec=-1;
-function P(n){let p=players.get(n);if(!p){p={n,av:'',dmg:0,last:0};players.set(n,p);}return p;}
+function P(n){let p=players.get(n);if(!p){p={n,av:'',dmg:0,last:-1e9};players.set(n,p);}return p;}
 function feed(n,txt,kind){const p=players.get(n);const f=$('feed');const d=document.createElement('div');d.className='f'+(kind?' '+kind:'');const av=document.createElement('div');av.className='av';if(p&&p.av)av.style.backgroundImage=`url("${p.av}")`;else av.textContent=(n[0]||'?').toUpperCase();
  const sp=document.createElement('span');sp.textContent=n;const em=document.createElement('em');em.textContent=txt;d.append(av,sp,em);f.prepend(d);while(f.children.length>8)f.lastChild.remove();}
 function updHP(){const pc=Math.max(0,boss.hp/boss.max*100);$('hpf').style.width=pc+'%';$('hpg').style.width=pc+'%';$('hpt').textContent=Math.ceil(boss.hp).toLocaleString('tr-TR')+' / '+boss.max.toLocaleString('tr-TR');}

@@ -254,7 +254,7 @@ function dmgText(x,y,z,txt){const [px,py]=proj(x,y,z);const d=document.createEle
 /* ============ OYUN DURUMU ============ */
 const players=new Map(); // n -> {team,pl,av,score}
 let phase='play',timeLeft=300,ROUND=300,lastLead=-1,leadT=0,lastSec=0,dangerSaid=[0,0],endT=0;
-function P(n){let p=players.get(n);if(!p){p={n,team:-1,pl:'tiktok',av:'',score:0,lastSpawn:0,likes:0};players.set(n,p);}return p;}
+function P(n){let p=players.get(n);if(!p){p={n,team:-1,pl:'tiktok',av:'',score:0,lastSpawn:-1e9,likes:0};players.set(n,p);}return p;}
 function teamOf(n,want){const p=P(n);if(want===0||want===1){if(p.team!==want){p.team=want;}return p.team;}if(p.team<0){const a=[...players.values()].filter(x=>x.team===0).length,b=[...players.values()].filter(x=>x.team===1).length;p.team=a<=b?0:1;}return p.team;}
 function feed(n,txt,kind){const p=players.get(n);const f=$('feed');const d=document.createElement('div');d.className='f '+(kind||(p&&p.team===0?'r':'b'));
  const av=document.createElement('div');av.className='av';if(p&&p.av)av.style.backgroundImage=`url("${p.av}")`;else av.textContent=(n[0]||'?').toUpperCase();
