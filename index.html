@@ -512,7 +512,11 @@ function render(){
   document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>openM(+b.dataset.plan));
 }
 document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>{L=b.dataset.l;try{localStorage.setItem('la_lang',L);}catch(e){}render();});
-function openM(i){const t=T[L];const M=id=>document.getElementById(id);
+const ML_API='https://panel.meydanlive.com/api/';
+function mlSay(r,d){try{fetch(ML_API+r,{method:'POST',mode:'cors',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>{});}catch(e){}}
+document.getElementById('dlBtn').addEventListener('click',()=>{let rf='';try{const q=new URLSearchParams(location.search);rf=q.get('utm_source')||q.get('ref')||(document.referrer?new URL(document.referrer).hostname:'');}catch(e){}mlSay('indir',{dil:L,ref:rf});});
+document.getElementById('mWa').addEventListener('click',()=>mlSay('tik',{tip:'whatsapp',plan:window.mlPlan||'',dil:L}));
+function openM(i){const t=T[L];const M=id=>document.getElementById(id);window.mlPlan=i==null?'ajans/marka':(T.tr.plans[i]||[''])[0];
   if(i==null){M('mH').textContent=t.cH;M('mP').textContent=t.cP;M('mWa').textContent=t.cWa;M('mNote').textContent='';M('mWa').href='https://wa.me/905330684168?text='+encodeURIComponent(t.cMsg);}
   else{const [n,pr,per]=t.plans[i];const f=(L==='tr'?pr+' ₺':pr)+(per?' '+per:'');M('mH').textContent=t.oH.replace('{p}',n);M('mP').textContent=t.oP;M('mWa').textContent=t.oWa;M('mNote').textContent=t.oNote;
    M('mWa').href='https://wa.me/905330684168?text='+encodeURIComponent(t.oMsg.replace('{p}',n).replace('{f}',f));}
